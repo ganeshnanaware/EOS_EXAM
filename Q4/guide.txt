@@ -1,0 +1,37 @@
+Q1 - commands only
+
+make
+sudo insmod Q1.ko a=7 b=5
+
+cat /proc/sum_product
+
+sudo dmesg | tail -4
+
+lsmod | grep Q1
+
+sudo rmmod Q1
+
+ls /proc/sum_product
+
+sudo dmesg | tail -2
+
+make clean
+
+Output of cat /proc/sum_product:
+a = 7
+b = 5
+sum = 12
+product = 35
+
+Output of ls after rmmod:
+ls: cannot access '/proc/sum_product': No such file or directory
+
+Try other values (rmmod first):
+sudo insmod Q1.ko a=10 b=3
+cat /proc/sum_product
+sudo rmmod Q1
+
+Without parameters (both are 0):
+sudo insmod Q1.ko
+cat /proc/sum_product
+sudo rmmod Q1
