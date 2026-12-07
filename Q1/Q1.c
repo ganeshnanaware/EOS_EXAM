@@ -77,6 +77,6 @@ static void __exit sum_product_exit(void)
 module_init(sum_product_init);
 module_exit(sum_product_exit);
 
-MODULE_AUTHOR("GANESHA");
+MODULE_AUTHOR("ATHARVA");
 MODULE_DESCRIPTION("Sum and product of two module parameters shown in /proc");
 MODULE_LICENSE("GPL");
