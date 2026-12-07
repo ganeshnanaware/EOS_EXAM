@@ -1,4 +1,4 @@
-obj-m += Q1.o
+obj-m += Q4.o
 
 KDIR := /lib/modules/$(shell uname -r)/build
 
