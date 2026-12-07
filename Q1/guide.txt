@@ -1,34 +1,37 @@
-Q1 - Module parameters, sum and product, procfs
-================================================
+Q1 - commands only
 
-1. Build
-   make
+make
+sudo insmod Q1.ko a=7 b=5
 
-2. Load the module (pass two numbers)
-   sudo insmod Q1.ko a=7 b=5
+cat /proc/sum_product
 
-3. Check the proc entry
-   cat /proc/sum_product
+sudo dmesg | tail -4
 
-   Expected output:
-   a       : 7
-   b       : 5
-   sum     : 12
-   product : 35
+lsmod | grep Q1
 
-4. Check kernel log
-   sudo dmesg | tail -3
+sudo rmmod Q1
 
-5. Check module is loaded
-   lsmod | grep Q1
+ls /proc/sum_product
 
-6. Unload the module
-   sudo rmmod Q1
+sudo dmesg | tail -2
 
-7. Check proc entry is removed (should say No such file or directory)
-   ls /proc/sum_product
+make clean
 
-8. Clean build files
-   make clean
+Output of cat /proc/sum_product:
+a = 7
+b = 5
+sum = 12
+product = 35
 
-Note: if the module is already loaded, run "sudo rmmod Q1" before loading again.
+Output of ls after rmmod:
+ls: cannot access '/proc/sum_product': No such file or directory
+
+Try other values (rmmod first):
+sudo insmod Q1.ko a=10 b=3
+cat /proc/sum_product
+sudo rmmod Q1
+
+Without parameters (both are 0):
+sudo insmod Q1.ko
+cat /proc/sum_product
+sudo rmmod Q1

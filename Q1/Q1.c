@@ -10,73 +10,52 @@
 
 #include <linux/module.h>
 #include <linux/init.h>
+#include <linux/moduleparam.h>
 #include <linux/kernel.h>
+#include <linux/errno.h>
 #include <linux/proc_fs.h>
-#include <linux/seq_file.h>
+#include <linux/uaccess.h>
 
-#define PROC_NAME "sum_product"
+static int a;
+static int b;
+static int sum;
+static int product;
+static struct proc_dir_entry *my_proc;
 
-static int a = 0;
-static int b = 0;
-static long sum;
-static long product;	/* long, product of two ints can overflow int */
-
-static struct proc_dir_entry *proc_ent;
-
-/* values given at load time: insmod file.ko a=7 b=5 */
-module_param(a, int, 0444);
-MODULE_PARM_DESC(a, "first number");
-module_param(b, int, 0444);
-MODULE_PARM_DESC(b, "second number");
-
-/* runs every time user reads /proc/sum_product */
-static int proc_show(struct seq_file *m, void *v)
-{
-	seq_printf(m, "a       : %d\n", a);
-	seq_printf(m, "b       : %d\n", b);
-	seq_printf(m, "sum     : %ld\n", sum);
-	seq_printf(m, "product : %ld\n", product);
-	return 0;
+static ssize_t my_read(struct file *file, char __user *buf, size_t count, loff_t *ppos) {
+	char data[100];
+	int len;
+	len = sprintf(data, "a = %d\nb = %d\nsum = %d\nproduct = %d\n", a, b, sum, product);
+	return simple_read_from_buffer(buf, count, ppos, data, len);
 }
 
-static int proc_open_fn(struct inode *inode, struct file *file)
-{
-	return single_open(file, proc_show, NULL);
-}
-
-/* proc_ops is used from kernel 5.6 onwards (older kernels use file_operations) */
-static const struct proc_ops proc_fops = {
-	.proc_open = proc_open_fn,
-	.proc_read = seq_read,
-	.proc_lseek = seq_lseek,
-	.proc_release = single_release,
+static const struct proc_ops my_proc_ops = {
+	.proc_read = my_read
 };
 
-static int __init sum_product_init(void)
-{
-	sum = (long)a + b;
-	product = (long)a * b;
-
-	proc_ent = proc_create(PROC_NAME, 0444, NULL, &proc_fops);
-	if (proc_ent == NULL) {
-		pr_err("sum_product: proc_create failed\n");
+static int __init my_init(void) {
+	sum = a + b;
+	product = a * b;
+	my_proc = proc_create("sum_product", 0444, NULL, &my_proc_ops);
+	if(!my_proc) {
+		pr_err("q1: proc entry failed\n");
 		return -ENOMEM;
 	}
-
-	pr_info("sum_product: loaded a=%d b=%d sum=%ld product=%ld\n", a, b, sum, product);
+	pr_info("q1: module init\n");
+	pr_info("q1: a = %d, b = %d\n", a, b);
+	pr_info("q1: sum = %d, product = %d\n", sum, product);
 	return 0;
 }
 
-static void __exit sum_product_exit(void)
-{
-	/* must remove here, else entry is left behind after module is gone */
-	remove_proc_entry(PROC_NAME, NULL);
-	pr_info("sum_product: unloaded\n");
+static void __exit my_exit(void) {
+	remove_proc_entry("sum_product", NULL);		//remove proc entry
+	pr_info("q1: module exit\n");
 }
 
-module_init(sum_product_init);
-module_exit(sum_product_exit);
-
-MODULE_AUTHOR("ATHARVA");
-MODULE_DESCRIPTION("Sum and product of two module parameters shown in /proc");
+module_param(a, int, 0444);
+module_param(b, int, 0444);
+module_init(my_init);
+module_exit(my_exit);
 MODULE_LICENSE("GPL");
+MODULE_DESCRIPTION("module that accepts two integers and shows sum and product");
+MODULE_AUTHOR("ATHARVA");
