@@ -1,61 +1,62 @@
-/*
- * Write a linux kernel module that accepts two integer values through module parameters,
- * calculates their sum and product, and exposes the values and results through a procfs
- * entry
- * 1. Implement module initialization and exit functions and include author, description and license metadata.
- * 2. Accept two integer module parameters and calculate their sum and product.
- * 3. Create a /proc entry that displays both input values and the calculated results.
- * 4. Remove the procfs entry when the module is unloaded.
- * */
-
 #include <linux/module.h>
-#include <linux/init.h>
-#include <linux/moduleparam.h>
 #include <linux/kernel.h>
 #include <linux/errno.h>
-#include <linux/proc_fs.h>
-#include <linux/uaccess.h>
+#include <linux/timer.h>
+#include <linux/jiffies.h>
+#include <linux/workqueue.h>
+#include <linux/atomic.h>
+#include <linux/delay.h>
 
-static int a;
-static int b;
-static int sum;
-static int product;
-static struct proc_dir_entry *my_proc;
+static int interval = 2000;
+module_param(interval, int, 0444);
 
-static ssize_t my_read(struct file *file, char __user *buf, size_t count, loff_t *ppos) {
-	char data[100];
-	int len;
-	len = sprintf(data, "a = %d\nb = %d\nsum = %d\nproduct = %d\n", a, b, sum, product);
-	return simple_read_from_buffer(buf, count, ppos, data, len);
+static struct timer_list my_timer;
+static struct work_struct my_work;
+static atomic_t count = ATOMIC_INIT(0);
+
+static void my_work_fn(struct work_struct *work)
+{
+	msleep(100);
+	atomic_inc(&count);
+	pr_info("Workqueue Executed\n");
+	pr_info("Expiration Count: %d\n", atomic_read(&count));
 }
 
-static const struct proc_ops my_proc_ops = {
-	.proc_read = my_read
-};
+static void my_timer_fn(struct timer_list *t)
+{
+	pr_info("Timer Expired\n");
+	schedule_work(&my_work);
+	pr_info("Workqueue Scheduled\n");
+	mod_timer(&my_timer, jiffies + msecs_to_jiffies(interval));
+}
 
-static int __init my_init(void) {
-	sum = a + b;
-	product = a * b;
-	my_proc = proc_create("sum_product", 0444, NULL, &my_proc_ops);
-	if(!my_proc) {
-		pr_err("q1: proc entry failed\n");
-		return -ENOMEM;
+static int __init my_init(void)
+{
+	if(interval <= 0)
+	{
+		pr_err("interval must be greater than 0\n");
+		return -EINVAL;
 	}
-	pr_info("q1: module init\n");
-	pr_info("q1: a = %d, b = %d\n", a, b);
-	pr_info("q1: sum = %d, product = %d\n", sum, product);
+	pr_info("Monitoring Module Loaded\n");
+	pr_info("Timer Interval: %d ms\n", interval);
+	INIT_WORK(&my_work, my_work_fn);
+	timer_setup(&my_timer, my_timer_fn, 0);
+	mod_timer(&my_timer, jiffies + msecs_to_jiffies(interval));
 	return 0;
 }
 
-static void __exit my_exit(void) {
-	remove_proc_entry("sum_product", NULL);		//remove proc entry
-	pr_info("q1: module exit\n");
+static void __exit my_exit(void)
+{
+	pr_info("Stopping Timer...\n");
+	timer_shutdown_sync(&my_timer);
+	pr_info("Cancelling Pending Work...\n");
+	cancel_work_sync(&my_work);
+	pr_info("Final Expiration Count: %d\n", atomic_read(&count));
+	pr_info("Monitoring Module Unloaded\n");
 }
 
-module_param(a, int, 0444);
-module_param(b, int, 0444);
 module_init(my_init);
 module_exit(my_exit);
 MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("module that accepts two integers and shows sum and product");
-MODULE_AUTHOR("ATHARVA");
+MODULE_DESCRIPTION("kernel timer with workqueue");
+MODULE_AUTHOR("Ganesh");
